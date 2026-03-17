@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { slide } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { ChefHat, ChevronDown, ChevronLeft, ChevronRight, LogOut } from 'lucide-svelte';
 
 	import { NAV_SECTIONS } from '$lib/utils/constants';
@@ -7,19 +10,21 @@
 	import { cn, getInitials } from '$lib/utils/helpers';
 
 	let { pathname } = $props<{ pathname: string }>();
-	let expandedItems = $state<Set<string>>(new Set());
+	let expandedItems = new SvelteSet<string>();
 
 	function toggleExpand(href: string) {
-		const next = new Set(expandedItems);
-		if (next.has(href)) next.delete(href); else next.add(href);
-		expandedItems = next;
+		if (expandedItems.has(href)) {
+			expandedItems.delete(href);
+		} else {
+			expandedItems.add(href);
+		}
 	}
 
 	$effect(() => {
 		for (const section of NAV_SECTIONS) {
 			for (const item of section.items) {
 				if (item.children && pathname.startsWith(item.href)) {
-					expandedItems = new Set([...expandedItems, item.href]);
+					expandedItems.add(item.href);
 				}
 			}
 		}
@@ -74,12 +79,15 @@
 								</a>
 								{#if item.children?.length && !sidebarStore.collapsed}
 									<button class="rounded-xl p-2 text-slate-400 hover:text-white" onclick={() => toggleExpand(item.href)}>
-										<ChevronDown size={14} class={cn('transition-transform', isExpanded && 'rotate-180')} />
+										<ChevronDown size={14} class={cn('transition-transform duration-200', isExpanded && 'rotate-180')} />
 									</button>
 								{/if}
 							</div>
 							{#if item.children?.length && isExpanded && !sidebarStore.collapsed}
-								<div class="ml-9 mt-1 space-y-1 border-l border-slate-700 pl-3">
+								<div
+									transition:slide={{ duration: 220, easing: cubicOut }}
+									class="ml-9 mt-1 space-y-1 border-l border-slate-700 pl-3"
+								>
 									{#each item.children as child}
 										<a
 											href={child.href}
